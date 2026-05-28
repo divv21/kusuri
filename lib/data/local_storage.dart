@@ -11,7 +11,7 @@ class LocalStorage {
     final data = prefs.getString(_key);
     if (data == null) return [];
     final decoded = json.decode(data) as List;
-    return decoded.map((e) => Medicine.fromJSON(e)).toList();
+    return decoded.map((e) => Medicine.fromJson(e)).toList();
   }
   static Future<void> saveMedicines(List<Medicine> meds) async {
     final prefs = await SharedPreferences.getInstance();

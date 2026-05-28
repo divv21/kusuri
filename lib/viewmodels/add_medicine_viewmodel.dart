@@ -4,6 +4,12 @@ import 'package:kusuri/services/suggestion_service.dart';
 import '../services/scan_service.dart';
 
 class AddMedicineViewModel extends ChangeNotifier {
+
+  @override
+  void dispose() {
+    scanService.dispose();
+    super.dispose();
+  }
   final ScanService scanService;
   final SuggestionService suggestionService;
 
@@ -24,18 +30,24 @@ class AddMedicineViewModel extends ChangeNotifier {
     isScanning = true;
     notifyListeners();
 
-    final result = await scanService.scanTextFromImage(imageFile);
-    scannedName = result;
+    try {
+      final result = await scanService.scanTextFromImage(imageFile);
+      scannedName = result;
+    } catch (e) {
+    debugPrint('Scan error: $e');
+    } finally {
+    isScanning = false;
+    notifyListeners();
+    }
 
     final match = suggestionService.findClosestMatch(scannedName ?? '');
     if (match != null) {
       dosagePerDay = match.defaultDosagePerDay;
       durationDays = match.defaultDurationDays;
       timing = match.timing;
-
-      isScanning = false;
-      notifyListeners();
     }
+    isScanning = false;
+    notifyListeners();
   }
   void clearScan() {
     scannedName = null;

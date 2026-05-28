@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:kusuri/viewmodels/medicine_viewmodel.dart';
-
+import '../services/reminder_service.dart';
 import 'add_medicine_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -12,8 +12,8 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text("Kusuri"), centerTitle: true,),
       body: viewModel.medicines.isEmpty
-      ? Center(child: Text('No medicines yet'))
-      : ListView.builder(
+          ? Center(child: Text('No medicines yet'))
+          : ListView.builder(
         itemCount: viewModel.medicines.length,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         itemBuilder: (context, index) {
@@ -51,20 +51,48 @@ class HomeScreen extends StatelessWidget {
             ),
           );
         },
-      )
-      ,
-      floatingActionButton: FloatingActionButton(
-          onPressed: () async {
-            final newMed = await Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => AddMedicineScreen()),
-            );
-            if (newMed != null) {
-              viewModel.addMedicine(newMed);
-            }
-          },
-        child: const Icon(Icons.add),
       ),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FloatingActionButton(
+            heroTag: 'MEDICINE REMINDER',
+            onPressed: () {
+              NotificationService.showNotification(
+                title: 'Time to take your medicine Amoxicilin 500.',
+                body: 'Breakfast, Before food.',
+              );
+            },
+            child: const Icon(Icons.notifications),
+          ),
+          const SizedBox(height: 12),
+          FloatingActionButton(
+            heroTag: 'add',
+            onPressed: () async {
+              final newMed = await Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => AddMedicineScreen()),
+              );
+              if (newMed != null) {
+                viewModel.addMedicine(newMed);
+              }
+            },
+            child: const Icon(Icons.add),
+          ),
+        ],
+      ),
+      /*floatingActionButton: FloatingActionButton(
+        onPressed: () async {
+          final newMed = await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => AddMedicineScreen()),
+          );
+          if (newMed != null) {
+            viewModel.addMedicine(newMed);
+          }
+        },
+        child: const Icon(Icons.add),
+      ),*/
     );
   }
 }

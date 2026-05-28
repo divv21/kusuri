@@ -13,11 +13,17 @@ import 'package:provider/provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await NotificationService.initNotifications();
+  final suggestionService = SuggestionService();
+  await suggestionService.loadSuggestions();
 
-  runApp(KusuriApp());
+  runApp(KusuriApp(suggestionService: suggestionService));
 }
 
 class KusuriApp extends StatelessWidget {
+  final SuggestionService suggestionService;
+
+  const KusuriApp({super.key, required this.suggestionService});
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
@@ -29,8 +35,8 @@ class KusuriApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (_) => AddMedicineViewModel(
+            suggestionService: suggestionService,
             scanService: ScanService(),
-            suggestionService: SuggestionService()..loadSuggestions(),
           ),
         ),
       ],

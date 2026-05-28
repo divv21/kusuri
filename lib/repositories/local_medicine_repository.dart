@@ -1,6 +1,5 @@
 import 'package:kusuri/models/medicine.dart';
 import 'package:kusuri/repositories/medicine_repository.dart';
-
 import '../data/local_storage.dart';
 
 class LocalMedicineRepository implements MedicineRepository {

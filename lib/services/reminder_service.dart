@@ -2,22 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
-
-import 'package:flutter/material.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:timezone/data/latest.dart' as tz;
-import 'package:timezone/timezone.dart' as tz;
-
-import 'package:flutter/material.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:timezone/data/latest.dart' as tz;
-import 'package:timezone/timezone.dart' as tz;
-
 class NotificationService {
   static final FlutterLocalNotificationsPlugin notificationPlugin =
   FlutterLocalNotificationsPlugin();
 
   static bool _isInitialized = false;
+
 
   static bool get isInitialized => _isInitialized;
 
@@ -40,11 +30,23 @@ class NotificationService {
         AndroidFlutterLocalNotificationsPlugin>();
     if (androidPlugin != null) {
       await androidPlugin.requestNotificationsPermission();
+      await androidPlugin.createNotificationChannel(
+        const AndroidNotificationChannel(
+          'kusuri_channel',
+          'Medicine Reminders',
+          description: 'Reminders to take your medicines',
+          importance: Importance.max,
+        ),
+      );
     }
 
     tz.initializeTimeZones();
+    tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
+    debugPrint('Local TZ: ${tz.local.name}');
+    debugPrint('Now: ${tz.TZDateTime.now(tz.local)}');
 
     _isInitialized = true;
+    debugPrint('Notifications initialized');
   }
 
   static NotificationDetails _notificationDetails() {
@@ -85,7 +87,7 @@ class NotificationService {
       body,
       _nextInstanceOf(time),
       _notificationDetails(),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time,
     );
   }
@@ -93,35 +95,45 @@ class NotificationService {
   static Future<void> scheduleFixedTimeReminders({
     required String medName,
     required List<TimeOfDay> times,
+    required int durationDays,
   }) async {
-    final now = DateTime.now();
+    final now = tz.TZDateTime.now(tz.local);
+    int id = now.millisecondsSinceEpoch ~/ 1000;
 
-    for (int i = 0; i < times.length; i++) {
-      final time = times[i];
-      final scheduledTime = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        time.hour,
-        time.minute,
-      );
+    for (int day = 0; day < durationDays; day++) {
+      for (final time in times) {
+        final scheduledDate = tz.TZDateTime(
+          tz.local,
+          now.year,
+          now.month,
+          now.day,
+          time.hour,
+          time.minute,
+        ).add(Duration(days: day));
 
-      //Fix: 32-bit safe ID
-      final safeId = ((now.millisecondsSinceEpoch ~/ 1000) % 0x7FFFFFFF) + i;
+        debugPrint('Scheduling "$medName" at $scheduledDate');
 
-      await scheduleDailyNotification(
-        id: safeId,
-        title: 'Time to take: $medName',
-        body: 'Scheduled reminder',
-        time: scheduledTime,
-      );
+        if (scheduledDate.isBefore(now)) {
+          debugPrint('Skipped (past time)');
+          continue;
+        }
+
+        await notificationPlugin.zonedSchedule(
+          id++,
+          'Time to take: $medName',
+          'Medicine reminder',
+          scheduledDate,
+          _notificationDetails(),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+      }
     }
   }
 
-
   static tz.TZDateTime _nextInstanceOf(DateTime time) {
     final now = tz.TZDateTime.now(tz.local);
-    final scheduled = tz.TZDateTime(
+
+    tz.TZDateTime scheduled = tz.TZDateTime(
       tz.local,
       now.year,
       now.month,
@@ -130,8 +142,10 @@ class NotificationService {
       time.minute,
     );
 
-    return scheduled.isBefore(now)
-        ? scheduled.add(const Duration(days: 1))
-        : scheduled;
+    if (scheduled.isBefore(now.add(const Duration(minutes: 1)))) {
+      scheduled = scheduled.add(const Duration(days: 1));
+    }
+
+    return scheduled;
   }
 }

@@ -11,7 +11,7 @@ class Medicine {
     required this.timing,
 });
 
-  factory Medicine.fromJSON(Map<String, dynamic> json) => Medicine(
+  factory Medicine.fromJson(Map<String, dynamic> json) => Medicine(
       name: json['name'],
       dosagePerDay: json['dosagePerDay'],
       durationDays: json['durationDays'],

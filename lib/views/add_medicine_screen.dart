@@ -1,9 +1,7 @@
 import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-
 import '../models/medicine.dart';
 import '../services/reminder_service.dart';
 import '../viewmodels/add_medicine_viewmodel.dart';
@@ -26,7 +24,7 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
     TimeOfDay(hour: 12, minute: 0),
     TimeOfDay(hour: 14, minute: 0),
     TimeOfDay(hour: 18, minute: 0),
-    TimeOfDay(hour: 20, minute: 0),
+    TimeOfDay(hour: 21, minute: 0),
   ];
 
   List<TimeOfDay> selectedTimes = [];
@@ -76,9 +74,13 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                   }
                 },
                 fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
-                  controller.text = _nameController.text;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (controller.text != _nameController.text) {
+                      controller.text = _nameController.text;
+                    }
+                  });
                   return TextFormField(
-                    controller: _nameController,
+                    controller: controller,
                     focusNode: focusNode,
                     decoration: InputDecoration(
                       labelText: 'Medicine Name',
@@ -194,12 +196,12 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                     );
 
                     vm.clearScan();
-                    Navigator.pop(context, newMed);
-
                     await NotificationService.scheduleFixedTimeReminders(
                       medName: newMed.name,
                       times: selectedTimes,
+                      durationDays: durationDays,
                     );
+                    Navigator.pop(context, newMed);
                   }
                 },
               ),
