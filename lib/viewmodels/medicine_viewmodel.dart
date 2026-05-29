@@ -12,7 +12,14 @@ class MedicineViewModel extends ChangeNotifier {
   MedicineViewModel({required this.repository});
 
   Future<void> loadMedicines() async {
-    _medicines =  await repository.getMedicines();
+    final all = await repository.getMedicines();
+    final active = all.where((m) => !m.isExpired).toList();
+
+    if (active.length != all.length) {
+      await repository.saveMedicines(active);
+    }
+
+    _medicines = active;
     notifyListeners();
   }
 

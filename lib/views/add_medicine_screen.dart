@@ -193,6 +193,7 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                       dosagePerDay: dosagePerDay,
                       durationDays: durationDays,
                       timing: timing,
+                      startDate: DateTime.now(),
                     );
 
                     vm.clearScan();
